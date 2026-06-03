@@ -7,126 +7,199 @@
 - [dependency-rules.md](./dependency-rules.md)
 - [anti-patterns.md](./anti-patterns.md)
 
-Os pontos abaixo existem no repositorio e precisam ser entendidos como excecao controlada, nao como modelo para novas alteracoes.
+## Natureza deste documento
 
-Essas excecoes explicam parte do acoplamento atual entre UI, orquestracao e suporte tecnico. Ao tocar nessas areas, o objetivo deve ser conter o acoplamento e, quando houver oportunidade segura, mover a dependencia para o lado mais externo da arquitetura.
+As exceções abaixo existem no código atual e representam acoplamentos legados controlados.
 
-Estas ocorrencias devem ser lidas como contraexemplo, nao como padrao. Se um agente encontrar um caminho parecido, a acao correta nao e copiar a excecao, e sim voltar ao fluxo `main -> data -> infra` da feature equivalente sempre que isso for possivel sem mudar o comportamento solicitado.
+Elas não são padrões aceitáveis de arquitetura.
 
-## Excecao 1: `domain` importando `data/protocols`
+Elas existem apenas porque o sistema já depende delas.
+
+O objetivo deste documento é conter, não expandir.
+
+---
+
+## Regra principal
+
+Sempre que encontrar uma exceção:
+
+- não replique o padrão
+- não crie uma segunda versão do mesmo desvio
+- não mova o problema para outra camada
+- não normalize o comportamento como “nova forma de fazer”
+
+Se houver mudança, ela deve reduzir acoplamento, nunca duplicá-lo.
+
+---
+
+## Estratégia ao lidar com exceções
+
+Quando uma exceção for tocada:
+
+1. mantenha o escopo local
+2. evite propagar o acoplamento para novas features
+3. prefira adaptação no ponto de uso
+4. só refatore estrutura se não alterar comportamento
+5. nunca crie um novo caminho paralelo equivalente
+
+---
+
+## Exceção 1: domain importando data/protocols
 
 ### Problema
 
-- `src/domain/errors/*` importa `@/data/protocols/http`.
-- Isso quebra o isolamento ideal de `domain`, que deveria depender apenas de `domain`.
+`src/domain/errors/*` importa `@/data/protocols/http`.
 
-### Arquivos Impactados
+Isso quebra o isolamento ideal de `domain`, que deveria depender apenas de `domain`.
+
+### Arquivos afetados
 
 - `src/domain/errors/*`
-- `@/data/protocols/http`
+- `src/data/protocols/http`
 
-### Motivo Historico
+### Motivo histórico
 
-- O repositorio ja carrega esse acoplamento legado para usar `HttpStatusCode` e `HttpResponse` dentro dos erros de dominio.
-- Esse desvio permanece como debito tecnico existente, nao como regra para novas implementacoes.
+Esse acoplamento existe para permitir uso de `HttpStatusCode` e `HttpResponse` dentro de erros de domínio.
 
-### Como Trabalhar Sem Aumentar o Acoplamento
+É um débito técnico existente e isolado.
 
-- Nao introduza novos imports de `data` dentro de `domain`.
-- Ao tocar nesses erros, prefira conter a dependencia no ponto atual em vez de espalha-la para novos modelos, use cases ou componentes.
-- Se houver oportunidade segura de reducao de acoplamento, mova a dependencia para o lado mais externo sem alterar o contrato publico da feature.
+### Regra de contenção
 
-## Excecao 2: componente de `presentation` instanciando composicao diretamente
+- não crie novos imports de `data` dentro de `domain`
+- não replique esse padrão em novos erros ou modelos
+- não mova essa dependência para outras partes do domínio
+
+### Direção de evolução (quando seguro)
+
+Se houver refatoração futura:
+
+- extrair contratos mínimos para `domain`
+- ou criar abstração neutra de erro sem dependência de HTTP
+
+Mas nunca espalhar o acoplamento atual.
+
+---
+
+## Exceção 2: presentation instanciando composition diretamente
 
 ### Problema
 
-- `src/presentation/components/ConfirmEmail/index.tsx` instancia `new Profile()` diretamente.
-- Isso contorna o fluxo esperado `main -> data -> infra` e aproxima `presentation` de composicoes concretas.
+`src/presentation/components/ConfirmEmail/index.tsx` instancia `new Profile()` diretamente.
 
-### Arquivos Impactados
+Isso quebra o fluxo esperado:
+
+main → data → infra → presentation
+
+### Arquivos afetados
 
 - `src/presentation/components/ConfirmEmail/index.tsx`
-- composicao `Profile` usada diretamente pelo componente
 
-### Motivo Historico
+### Motivo histórico
 
-- O repositorio ja possui esse acoplamento legado localizado em uma area de UI.
-- A excecao foi mantida no codigo atual e deve ser tratada como desvio contido, nao como referencia para novos componentes.
+Acoplamento legado localizado mantido por compatibilidade.
 
-### Como Trabalhar Sem Aumentar o Acoplamento
+### Regra de contenção
 
-- Nao replique esse padrao em novos componentes, modais ou pages.
-- Se precisar alterar o comportamento, prefira deslocar regra nova para `main/hooks` e deixar o componente consumir callbacks ou estado preparado.
-- Se a excecao precisar permanecer, mantenha o desvio isolado no arquivo atual e evite criar novos imports semelhantes em `presentation`.
+- não replicar instância de composition dentro de `presentation`
+- não criar novos componentes com `new *()` de data layer
+- preferir sempre callbacks vindos de `main/hooks`
 
-## Excecao 3: hook visual instanciando composicao diretamente
+### Direção de evolução
+
+Mover lógica para `main/hooks` quando houver mudança funcional relevante.
+
+---
+
+## Exceção 3: hook de presentation instanciando composition
 
 ### Problema
 
-- `src/presentation/components/Dashboard/Hook/useActionsCards.ts` instancia `new CardOperation()` diretamente.
-- Isso introduz acoplamento entre um hook localizado em `presentation` e uma composicao concreta de dados.
+`src/presentation/components/Dashboard/Hook/useActionsCards.ts`
+instancia `new CardOperation()` diretamente.
 
-### Arquivos Impactados
+### Arquivos afetados
 
 - `src/presentation/components/Dashboard/Hook/useActionsCards.ts`
-- composicao `CardOperation` usada diretamente pelo hook visual
 
-### Motivo Historico
+### Motivo histórico
 
-- O acoplamento ja existe no legado do dashboard e ajuda a explicar parte da mistura atual entre UI e dados.
-- Ele deve ser lido como debito tecnico localizado, nao como padrao para novos hooks.
+Implementação legada do dashboard.
 
-### Como Trabalhar Sem Aumentar o Acoplamento
+### Regra de contenção
 
-- Nao copie esse desenho para outros hooks de `presentation`.
-- Ao evoluir a feature, prefira centralizar regra nova em `main/hooks` e expor apenas o estado e as acoes necessarias para a UI.
-- Se uma correcao local exigir tocar esse arquivo, limite a mudanca ao comportamento solicitado e evite expandir o numero de composicoes instanciadas ali.
+- não expandir esse padrão para outros hooks de UI
+- não usar composition dentro de presentation como padrão arquitetural
+- manter essa exceção isolada ao arquivo existente
 
-## Excecao 4: `main/hooks` importando assets e configuracoes de `presentation`
+### Direção de evolução
 
-### Problema
+- centralizar novas regras em `main/hooks`
+- reduzir dependência direta da UI com composition quando possível
 
-- Alguns tipos e configuracoes de `main/hooks` importam `options`, formularios ou assets de `presentation`, como em `useOnReady`, `useTransfer`, `useTransferBetweenWallets`, `useNotification` e `useTep`.
-- Isso reduz a neutralidade de `main` ao aproximar orquestracao de detalhes visuais e de configuracao de interface.
+---
 
-### Arquivos Impactados
-
-- `src/main/hooks/useOnReady`
-- `src/main/hooks/useTransfer`
-- `src/main/hooks/useTransferBetweenWallets`
-- `src/main/hooks/useNotification`
-- `src/main/hooks/useTep`
-
-### Motivo Historico
-
-- O repositorio ja possui esse acoplamento legado entre orquestracao e configuracao visual em algumas features.
-- O desvio permanece como excecao existente para compatibilidade com o fluxo atual da aplicacao.
-
-### Como Trabalhar Sem Aumentar o Acoplamento
-
-- Nao use esses imports como justificativa para novos acoplamentos entre `main` e `presentation`.
-- Sempre que possivel, mantenha regra nova em `main` e empurre detalhes visuais para a borda consumidora.
-- Se precisar tocar nessas features, prefira reduzir o impacto local sem espalhar `options`, formularios ou assets de `presentation` para novos hooks.
-
-## Excecao 5: `services` importando tipos de `main`
+## Exceção 4: main/hooks dependendo de presentation (assets/configs)
 
 ### Problema
 
-- `src/services/server/index.ts` importa tipos de modal de `main`.
-- Isso torna `services` menos neutro do que o nome sugere e mistura uma camada de suporte tecnico com detalhes de orquestracao da aplicacao.
+Hooks em `main` importam assets, options e configurações de `presentation`.
 
-### Arquivos Impactados
+Exemplos:
 
-- `src/services/server/index.ts`
-- tipos de modal definidos em `main`
+- `useOnReady`
+- `useTransfer`
+- `useTransferBetweenWallets`
+- `useNotification`
+- `useTep`
 
-### Motivo Historico
+### Motivo histórico
 
-- O codigo atual ja depende desse acoplamento para sustentar o fluxo existente.
-- O caso deve ser tratado como debito tecnico conhecido, nao como autorizacao para que `services` passe a conhecer outras estruturas de `main`.
+Acoplamento incremental entre orquestração e UI ao longo da evolução do sistema.
 
-### Como Trabalhar Sem Aumentar o Acoplamento
+### Regra de contenção
 
-- Nao introduza novas dependencias de `main` dentro de `services`.
-- Ao evoluir o fluxo, mantenha o acoplamento legado restrito ao ponto atual e prefira deslocar novos contratos para camadas mais apropriadas.
-- Se houver oportunidade segura de limpeza, reduza a dependencia sem reespalhar tipos de modal para novos modulos de suporte.
+- não usar assets de presentation em novos hooks de main
+- não mover lógica de UI para dentro de hooks
+- manter main como camada neutra de orquestração sempre que possível
+
+### Direção de evolução
+
+- extrair configurações visuais para camada de presentation
+- ou encapsular em adapters locais de feature
+
+---
+
+## Exceção 5: services dependendo de tipos de main
+
+### Problema
+
+`src/services/server/index.ts` importa tipos de modal de `main`.
+
+### Motivo histórico
+
+Necessidade de compatibilidade com fluxo existente.
+
+### Regra de contenção
+
+- não adicionar novas dependências de main dentro de services
+- não transformar services em extensão de UI state
+- manter services como camada técnica, não orquestradora
+
+### Direção de evolução
+
+- mover contratos para camada neutra quando possível
+- ou quebrar dependência incrementalmente por feature
+
+---
+
+## Regra de ouro
+
+Exceção nunca é permissão.
+
+Exceção é limite.
+
+Se o código novo começar a parecer uma exceção existente:
+
+→ pare  
+→ volte para o fluxo arquitetural correto  
+→ não replique o desvio

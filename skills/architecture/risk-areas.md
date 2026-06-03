@@ -1,52 +1,94 @@
-# Risk Areas
+# Architecture Index (SKILL.MD)
 
-## Related Documentation
+## Objetivo
 
-- [architecture.md](./architecture.md)
-- [investigation-guide.md](./investigation-guide.md)
-- [feature-blueprint.md](./feature-blueprint.md)
-- [known-exceptions.md](./known-exceptions.md)
+Este arquivo funciona como índice leve e sistema de roteamento da arquitetura.
 
-As areas abaixo tem alto raio de impacto. So altere quando a causa raiz realmente estiver nelas.
+A regra principal é:
+não carregue tudo — carregue apenas o módulo que contém o ponto de decisão.
 
-## AxiosHttpClient
+## Estratégia de carregamento
 
-- Centraliza `Authorization`, `x-token-auth2`, refresh de token, fila de refresh e base URL.
-- Uma mudanca aqui afeta praticamente toda chamada remota.
-- Ajuste apenas quando o problema for transporte, header, refresh, auth2 ou comportamento transversal de request.
+Sempre comece pelo menor módulo possível que resolve a dúvida.
 
-## StorageLocation
+Carregue apenas um dos módulos iniciais:
 
-- Encapsula `localStorage` para a aplicacao inteira.
-- `clearAll()` limpa tudo e recarrega a pagina, entao mudancas aqui alteram logout, sessao e recuperacao de estado.
-- Prefira alterar o consumo em `main/hooks` ou `StorageContext` quando o problema for de regra, nao do adaptador.
+- [core.md](./core.md): visão geral, fluxo dominante e modelo mental do sistema
+- [data-layer.md](./data-layer.md): requests, parsing, statusCode, mapeamento de erro e composição de dados
+- [dependencies.md](./dependencies.md): direção de dependências e limites entre camadas
+- [risk.md](./risk.md): áreas críticas e comportamento de alto impacto
 
-## StorageContext
+## Regra principal
 
-- E o ponto padrao de leitura e escrita de storage usado por hooks como `useActionsAuth`.
-- Mudancas aqui propagam para varias features ao mesmo tempo.
-- Nao adicione sem necessidade comportamento de negocio nesse contexto.
+Código não deve ser alterado fora da camada que decide o comportamento.
 
-## MaintenanceContext
+Se o arquivo atual não contém decisão, ele é apenas passagem.
 
-- Pode bloquear a navegacao na area logada e mascarar bugs de rota ou bootstrap.
-- Hoje usa `axios` e `localStorage` diretamente; trate isso como legado sensivel.
-- So altere quando o problema for realmente de manutencao global, cache desse status ou timing de carregamento.
+## Roteamento rápido
 
-## PrivateRoutes
+- core.md → entender arquitetura antes de mudanças estruturais
+- data-layer.md → qualquer coisa envolvendo API, Remote\*, parsing ou erro
+- dependencies.md → dúvidas de acoplamento e fronteiras entre camadas
+- risk.md → auth, storage, providers, HTTP client e shell da aplicação
 
-- Define o shell da area autenticada, incluindo `UsersideProviders`, `Header`, `Maintenance`, `LoadingScreen`, `Modais` e `Interceptor`.
-- Uma mudanca aqui pode afetar todas as telas logadas ao mesmo tempo.
-- Nao use essa camada para resolver regra de feature local.
+## Escalonamento
 
-## Providers da area logada
+Use apenas quando necessário:
 
-- `src/main/providers/userSide.tsx` concentra providers como `UseOnReadyProvider`, `UseCardProvider` e `UseNotificationProvider`.
-- Adicionar, remover ou reordenar providers muda inicializacao, side effects e dependencias da area autenticada.
-- Antes de criar provider novo, confirme se a feature nao cabe em hook existente.
+- layers.md → visão completa de responsabilidades
+- feature-blueprint.md → criação de novas features
+- investigation-guide.md → debugging e rastreamento de causa raiz
+- anti-patterns.md → validação de práticas proibidas
+- risk-areas.md → impacto sistêmico e áreas sensíveis
+- known-exceptions.md → comportamento legado permitido
 
-## Fluxo de autenticacao
+## Regra de investigação
 
-- `UseAuthenticationProvider` e `useActionsAuth` concentram campanha, documento, login, preregistro, registro, modal, storage e redirect.
-- Mudancas aqui podem quebrar onboarding, login, persistencia de usuario, escolha de campanha e integracao com idwall.
-- Se o bug parecer de autenticacao, rastreie antes `page -> provider -> hook -> composition -> Remote* -> AxiosHttpClient` e altere so o ponto de decisao.
+Sempre siga este princípio:
+
+Não corrija o sintoma. Encontre o ponto de decisão.
+
+O ponto de decisão é onde ocorre pelo menos um destes:
+
+- escolha de rota ou fluxo
+- escolha de modal
+- escrita ou leitura de storage
+- transformação de payload
+- mapeamento de erro
+- decisão de autenticação ou acesso
+
+## Ordem de investigação padrão
+
+presentation → main → data → infra
+
+Mas a alteração deve ocorrer no ponto de decisão, não onde o sintoma aparece.
+
+## Regra de segurança
+
+Nunca altere:
+
+- AxiosHttpClient
+- StorageLocation
+- PrivateRoutes
+- Providers globais
+- MaintenanceContext
+
+sem evidência clara de causa raiz nesses pontos.
+
+---
+
+# Diretriz de leitura mínima
+
+Sempre comece com:
+
+1. O menor módulo possível
+2. O arquivo mais próximo do comportamento observado
+3. O ponto de decisão (não o sintoma)
+
+---
+
+# Anti-drift rule
+
+Se você precisar alterar mais de uma camada para resolver um problema:
+
+→ você provavelmente não encontrou o ponto de decisão ainda
