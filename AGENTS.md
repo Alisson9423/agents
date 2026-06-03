@@ -8,9 +8,9 @@ Prefer extending existing architecture before introducing new patterns.
 
 Before proposing architectural changes:
 
-- inspect existing implementations
-- inspect architecture documentation
-- inspect dependency flow
+- inspect only the relevant architecture documentation
+- inspect only the affected dependency flow
+- avoid unrelated exploration
 
 Reuse existing patterns whenever possible.
 
@@ -66,3 +66,42 @@ Evaluate:
 - regression potential
 
 Prefer low-risk incremental delivery.
+
+## Context Loading
+
+Load only the minimum context required.
+
+Do not load skills that are unrelated to the current task.
+
+Do not inspect files unless information is missing.
+
+Prefer existing context over tool usage.
+
+Avoid broad repository exploration.
+
+Context is a limited resource and should be treated as a cost.
+
+Never inspect unrelated directories.
+
+Do not perform repository-wide exploration.
+
+Prefer targeted inspection over discovery.
+
+## Tool Usage
+
+Before using tools ask:
+
+Can the task be completed with the information already available?
+
+If yes:
+
+Do not use tools.
+
+Only inspect files when:
+
+- required to complete the task
+- information is unavailable
+- the task explicitly requires investigation
+
+Stop gathering information once sufficient evidence exists.
+Never inspect unrelated directories.

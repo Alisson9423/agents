@@ -14,21 +14,21 @@ This draft assumes "teste" is a starter skill for validating Copilot skill struc
 
 1. Identify the target outcome the skill should produce.
 2. Decide the scope for the final version:
-    - Workspace: keep the skill under `.github/skills/teste/`
-    - Personal: move the same structure to `~/.copilot/skills/teste/`
+   - Workspace: keep the skill under ` /skills/teste/`
+   - Personal: move the same structure to `~/.copilot/skills/teste/`
 3. Choose the workflow shape:
-    - Quick checklist for short, linear tasks
-    - Full workflow for tasks with decisions, branches, or validations
+   - Quick checklist for short, linear tasks
+   - Full workflow for tasks with decisions, branches, or validations
 4. Write or refine the concrete step-by-step instructions.
 5. Validate the skill:
-    - Folder name matches the `name` field
-    - `description` contains discovery keywords
-    - The body is procedural instead of descriptive only
-    - Manual invocation via `/teste` is enabled
+   - Folder name matches the `name` field
+   - `description` contains discovery keywords
+   - The body is procedural instead of descriptive only
+   - Manual invocation via `/teste` is enabled
 6. Iterate after the first run:
-    - Remove vague steps
-    - Add decision points where choices change the flow
-    - Add references only when the main file becomes too broad
+   - Remove vague steps
+   - Add decision points where choices change the flow
+   - Add references only when the main file becomes too broad
 
 ## Decision Points
 
@@ -58,12 +58,12 @@ Use this skill as a lightweight standard for creating new skills in this reposit
 
 1. Define the workflow outcome in one sentence.
 2. Choose a lowercase, hyphenated skill name that matches the folder name.
-3. Create the file at `.github/skills/<skill-name>/SKILL.md`.
+3. Create the file at ` /skills/<skill-name>/SKILL.md`.
 4. Write frontmatter with:
-    - `name` matching the folder
-    - A keyword-rich `description` that explains what the skill does and when to use it
-    - `argument-hint` only if the slash command needs an input hint
-    - Invocation flags only when discovery should be restricted
+   - `name` matching the folder
+   - A keyword-rich `description` that explains what the skill does and when to use it
+   - `argument-hint` only if the slash command needs an input hint
+   - Invocation flags only when discovery should be restricted
 5. Open the body with a short statement of what the skill produces.
 6. Add a `## When to Use` section with concrete triggers.
 7. Add a `## Procedure` or `## Checklist` section with explicit steps.

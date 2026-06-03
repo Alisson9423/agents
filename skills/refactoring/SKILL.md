@@ -16,4 +16,4 @@ This skill is repository-agnostic.
 
 When architecture or engineering documentation exists, use it as a constraint.
 
-In YetzPay, structural refactoring should also consult `.github/skills/architecture/`.
+In YetzPay, structural refactoring should also consult ` /skills/architecture/`.
